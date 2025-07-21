@@ -19,7 +19,7 @@ app.use(express.json());
 app.use(cookieParser());
 
 const uri =
-  "mongodb+srv://riditafarzana:pbHGpTwSuWULUDCp@cluster0.p0retcm.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0";
+  `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASSWORD}@cluster0.p0retcm.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
 const client = new MongoClient(uri, {
   serverApi: {
@@ -35,6 +35,8 @@ async function run() {
     const campCollection = db.collection("camps");
     const joinCollection = db.collection("join");
     const userCollection = db.collection("user");
+    const feedbackCollection = db.collection("feedback");
+    const paymentCollection = db.collection("payment");
 
     app.post("/add-camp", async (req, res) => {
       const camp = req.body;
@@ -60,14 +62,14 @@ async function run() {
       res.send(result);
     });
 
-    app.post("/create-payment-intent", async (req, res) => {
-      const { price, campId } = req.body;
-      const query = { _id: new ObjectId(campId) };
-      const camp = await campCollection.findOne(query);
+    app.post("/create-payment-new", async (req, res) => {
+      const { price, Id } = req.body;
+      const query = { _id: new ObjectId(Id) };
+      const camp = await joinCollection.findOne(query);
       if (!camp) return res.status(404).send({ message: "Camp Not Found" });
 
       const { client_secret } = await stripe.paymentIntents.create({
-        amount: price,
+        amount: Math.round(price * 100),
         currency: "usd",
         automatic_payment_methods: {
           enabled: true,
@@ -152,37 +154,114 @@ async function run() {
       res.send(result);
     });
 
-    app.post("/create-payment-new", async (req, res) => {
-      const { price, Id } = req.body;
-      const query = { _id: new ObjectId(Id) };
-      const camp = await joinCollection.findOne(query);
-      if (!camp) return res.status(404).send({ message: "Camp Not Found" });
-
-      const { client_secret } = await stripe.paymentIntents.create({
-        amount: price,
-        currency: "usd",
-        automatic_payment_methods: {
-          enabled: true,
-        },
-      });
-      res.send({ clientSecret: client_secret });
-    });
-
     app.patch("/pay-second/:id", async (req, res) => {
-      const id = req.query.id;
-      const { transactionId, status } = req.body;
+      const id = req.params.id; // ✅ use params
+      const { transactionId, status, feedback } = req.body;
+
       const result = await joinCollection.updateOne(
         { _id: new ObjectId(id) },
         {
           $set: {
-            transactionId: transactionId,
-            status: status,
+            transactionId,
+            status,
+            feedback,
           },
         }
       );
 
       res.send(result);
     });
+
+    app.delete("/delete-my-camps/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await joinCollection.deleteOne(query);
+      res.send(result);
+    });
+
+    app.post("/feedback", async (req, res) => {
+      const feedback = req.body;
+      const result = await feedbackCollection.insertOne(feedback);
+      res.send(result);
+    });
+
+    app.post("/payment", async (req, res) => {
+      const payment = req.body;
+      const result = await paymentCollection.insertOne(payment);
+      res.send(result);
+    });
+
+    app.get("/all-payment", async (req, res) => {
+      const email = req.query.email;
+      const query = { userEmail: email };
+      const result = await paymentCollection.find(query).toArray();
+      res.send(result);
+    });
+
+    app.put("/update-camps/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const options = { upsert: true };
+      const updatedCaps = req.body;
+      const updatedDoc = {
+        $set: updatedCaps,
+      };
+
+      const result = await campCollection.updateOne(
+        query,
+        updatedDoc,
+        options
+      );
+      res.send(result);
+    });
+
+  app.delete("/delete-camp/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await campCollection.deleteOne(query);
+      res.send(result);
+    });
+
+    app.get("/all-registered-camps", async (req, res) => {
+      const result = await joinCollection
+          .find()
+          .toArray();
+        res.send(result);
+    });
+
+
+    app.patch("/confirm/:id", async (req, res) => {
+      const id = req.params.id; // ✅ use params
+      const { conformatioon } = req.body;
+
+      const result = await joinCollection.updateOne(
+        { _id: new ObjectId(id) },
+        {
+          $set: {
+           conformatioon
+          },
+        }
+      );
+
+      res.send(result);
+    });
+
+  app.delete("/delete-camp/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await joinCollection.deleteOne(query);
+      res.send(result);
+    });
+
+  app.get("/all-feedback", async (req, res) => {
+      const result = await feedbackCollection
+          .find()
+          .toArray();
+        res.send(result);
+    });
+
+
+
 
     await client.connect();
 
