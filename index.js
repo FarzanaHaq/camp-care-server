@@ -10,16 +10,11 @@ const stripe = require("stripe")(
   "sk_test_51Rl1cFRqsLeiCeWjyIGbKEPx6vnCUsqjx7gA0fNBa3t9G8cH7WNiOrVQlUzbbYzQ71DpoEpAjbjwbT6Unx8Ygvxn00oG04TOrG"
 );
 
-app.use(
-  cors({
-    origin: "http://localhost:5173",
-  })
-);
+app.use(cors());
 app.use(express.json());
 app.use(cookieParser());
 
-const uri =
-  `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASSWORD}@cluster0.p0retcm.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
+const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASSWORD}@cluster0.p0retcm.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
 const client = new MongoClient(uri, {
   serverApi: {
@@ -198,7 +193,7 @@ async function run() {
       res.send(result);
     });
 
-    app.put("/update-camps/:id", async (req, res) => {
+    app.put("/update-camp/:id", async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
       const options = { upsert: true };
@@ -207,15 +202,11 @@ async function run() {
         $set: updatedCaps,
       };
 
-      const result = await campCollection.updateOne(
-        query,
-        updatedDoc,
-        options
-      );
+      const result = await campCollection.updateOne(query, updatedDoc, options);
       res.send(result);
     });
 
-  app.delete("/delete-camp/:id", async (req, res) => {
+    app.delete("/delete-camp/:id", async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
       const result = await campCollection.deleteOne(query);
@@ -223,12 +214,9 @@ async function run() {
     });
 
     app.get("/all-registered-camps", async (req, res) => {
-      const result = await joinCollection
-          .find()
-          .toArray();
-        res.send(result);
+      const result = await joinCollection.find().toArray();
+      res.send(result);
     });
-
 
     app.patch("/confirm/:id", async (req, res) => {
       const id = req.params.id; // ✅ use params
@@ -238,7 +226,7 @@ async function run() {
         { _id: new ObjectId(id) },
         {
           $set: {
-           conformatioon
+            conformatioon,
           },
         }
       );
@@ -246,22 +234,17 @@ async function run() {
       res.send(result);
     });
 
-  app.delete("/delete-camp/:id", async (req, res) => {
+    app.delete("/delete-camp/:id", async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
       const result = await joinCollection.deleteOne(query);
       res.send(result);
     });
 
-  app.get("/all-feedback", async (req, res) => {
-      const result = await feedbackCollection
-          .find()
-          .toArray();
-        res.send(result);
+    app.get("/all-feedback", async (req, res) => {
+      const result = await feedbackCollection.find().toArray();
+      res.send(result);
     });
-
-
-
 
     await client.connect();
 
