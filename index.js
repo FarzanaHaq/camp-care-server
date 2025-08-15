@@ -6,9 +6,7 @@ require("dotenv").config();
 const app = express();
 const port = 3000;
 var cors = require("cors");
-const stripe = require("stripe")(
-  "sk_test_51Rl1cFRqsLeiCeWjyIGbKEPx6vnCUsqjx7gA0fNBa3t9G8cH7WNiOrVQlUzbbYzQ71DpoEpAjbjwbT6Unx8Ygvxn00oG04TOrG"
-);
+const stripe = require("stripe")(process.env.STRIPE_KEY);
 
 app.use(cors());
 app.use(express.json());
